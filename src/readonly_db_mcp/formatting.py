@@ -136,7 +136,7 @@ def _format_markdown_table(columns: list[str], rows: list[tuple], total_count: i
     if total_count > len(rows):
         result += f"\n\n*Showing first {len(rows)} rows (results truncated).*"
     if any_truncated:
-        result += "\n\n*Note: some cell values were truncated. Retry with output_format=\"vertical\" or \"json\" to see full values.*"
+        result += '\n\n*Note: some cell values were truncated. Retry with output_format="vertical" or "json" to see full values.*'
 
     return result
 
@@ -172,10 +172,7 @@ def _format_json(columns: list[str], rows: list[tuple], total_count: int) -> str
     appended markdown notes. A `.get("truncated")` check tells them whether
     to prompt for more specific query criteria.
     """
-    records = [
-        {col: _json_safe(val) for col, val in zip(columns, row)}
-        for row in rows
-    ]
+    records = [{col: _json_safe(val) for col, val in zip(columns, row)} for row in rows]
     envelope = {
         "columns": columns,
         "rows": records,

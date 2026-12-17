@@ -182,9 +182,7 @@ class _MySQLFamilyBackend(DatabaseBackend):
                     await cursor.execute(limited_sql)
                     # cursor.description is populated even for zero-row results
                     # (DB-API 2.0 guarantee) — no prepare() dance needed.
-                    columns = (
-                        [desc[0] for desc in cursor.description] if cursor.description else []
-                    )
+                    columns = [desc[0] for desc in cursor.description] if cursor.description else []
                     rows = await cursor.fetchall()
                 finally:
                     # Always close the transaction so the connection returns
@@ -373,8 +371,9 @@ class _MySQLFamilyBackend(DatabaseBackend):
             # this log, a silent None return would mask actual faults and make
             # debugging harder — which was the original reason this tool existed.
             logger.warning(
-                "table_stats query failed for %r (returning None so describe_table "
-                "continues without metadata)", table, exc_info=True,
+                "table_stats query failed for %r (returning None so describe_table continues without metadata)",
+                table,
+                exc_info=True,
             )
             return None
 
@@ -415,9 +414,7 @@ class _MySQLFamilyBackend(DatabaseBackend):
                 await cursor.execute("START TRANSACTION READ ONLY")
                 try:
                     await cursor.execute(explain_sql)
-                    columns = (
-                        [desc[0] for desc in cursor.description] if cursor.description else []
-                    )
+                    columns = [desc[0] for desc in cursor.description] if cursor.description else []
                     rows = await cursor.fetchall()
                 finally:
                     await cursor.execute("COMMIT")

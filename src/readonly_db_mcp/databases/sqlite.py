@@ -162,7 +162,8 @@ class SqliteBackend(DatabaseBackend):
                 "enable_load_extension not available for SQLite '%s' (%s) — "
                 "extension loading is already disabled by build configuration, "
                 "so the Layer 2 defense is still satisfied.",
-                self.name, e,
+                self.name,
+                e,
             )
         return conn
 
@@ -302,9 +303,7 @@ class SqliteBackend(DatabaseBackend):
                 cur = conn.cursor()
                 try:
                     cur.execute(
-                        "SELECT name FROM sqlite_master "
-                        "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
-                        "ORDER BY name"
+                        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
                     )
                     return [r[0] for r in cur.fetchall()]
                 finally:
@@ -348,11 +347,13 @@ class SqliteBackend(DatabaseBackend):
                     for row in cur.fetchall():
                         # row shape: (cid, name, type, notnull, dflt_value, pk)
                         _, name, col_type, notnull, _, _ = row
-                        out.append({
-                            "name": name,
-                            "type": col_type or "",  # SQLite allows typeless columns
-                            "nullable": "NO" if notnull else "YES",
-                        })
+                        out.append(
+                            {
+                                "name": name,
+                                "type": col_type or "",  # SQLite allows typeless columns
+                                "nullable": "NO" if notnull else "YES",
+                            }
+                        )
                     return out
                 finally:
                     cur.close()

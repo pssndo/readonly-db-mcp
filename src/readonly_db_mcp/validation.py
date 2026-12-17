@@ -154,8 +154,7 @@ def _ergonomic_hint_for_rejected(sql: str) -> str | None:
         )
     if first_word in ("DESCRIBE", "DESC"):
         return (
-            "DESCRIBE is not allowed as raw SQL. Use the `describe_table` tool "
-            "to get columns, types, and nullability."
+            "DESCRIBE is not allowed as raw SQL. Use the `describe_table` tool to get columns, types, and nullability."
         )
     if first_word == "EXISTS":
         return (

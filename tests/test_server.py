@@ -332,7 +332,9 @@ class TestSampleTable:
 
     async def test_sample_basic(self) -> None:
         pg = _make_pg_backend()
-        ctx = _make_ctx({"testpg": pg}, config=Config(postgres_connections=[], clickhouse_connections=[], max_result_rows=1000))
+        ctx = _make_ctx(
+            {"testpg": pg}, config=Config(postgres_connections=[], clickhouse_connections=[], max_result_rows=1000)
+        )
         result = await sample_table("testpg", "public.users", ctx, n=5)
         pg.execute.assert_called_once()
         sent_sql = pg.execute.call_args[0][0]
@@ -346,7 +348,10 @@ class TestSampleTable:
         assert "Invalid identifier" in result
 
     async def test_sample_rejects_n_over_max(self) -> None:
-        ctx = _make_ctx({"testpg": _make_pg_backend()}, config=Config(postgres_connections=[], clickhouse_connections=[], max_result_rows=100))
+        ctx = _make_ctx(
+            {"testpg": _make_pg_backend()},
+            config=Config(postgres_connections=[], clickhouse_connections=[], max_result_rows=100),
+        )
         result = await sample_table("testpg", "public.users", ctx, n=5000)
         assert "Error:" in result
         assert "MAX_RESULT_ROWS" in result
@@ -372,8 +377,15 @@ class TestUsageGuide:
         assert "testpg" in result
         assert "testch" in result
         # Each major tool name mentioned
-        for tool in ("list_databases", "list_tables", "describe_table", "sample_table",
-                     "query_postgres", "query_clickhouse", "explain_query"):
+        for tool in (
+            "list_databases",
+            "list_tables",
+            "describe_table",
+            "sample_table",
+            "query_postgres",
+            "query_clickhouse",
+            "explain_query",
+        ):
             assert tool in result
         # Documents the three output formats
         assert "vertical" in result
@@ -388,6 +400,7 @@ class TestQueryOutputFormats:
 
     async def test_pg_json_format(self) -> None:
         import json as _json
+
         ctx = _make_ctx({"testpg": _make_pg_backend()})
         result = await query_postgres("SELECT * FROM users", ctx, output_format="json")
         # JSON output is a strict envelope — always valid JSON, always same shape.
@@ -410,6 +423,7 @@ class TestQueryOutputFormats:
 
     async def test_ch_json_format(self) -> None:
         import json as _json
+
         ctx = _make_ctx({"testch": _make_ch_backend()})
         result = await query_clickhouse("SELECT count() FROM events", ctx, output_format="json")
         data = _json.loads(result)
@@ -445,7 +459,7 @@ class TestErrorForwarding:
         pg.execute = AsyncMock(side_effect=RuntimeError('relation "foo" does not exist'))
         ctx = _make_ctx({"testpg": pg})
         result = await query_postgres("SELECT * FROM foo", ctx)
-        assert "relation \"foo\" does not exist" in result
+        assert 'relation "foo" does not exist' in result
         # Never a traceback
         assert "Traceback" not in result
 
@@ -468,9 +482,7 @@ class TestSchemaErrorHint:
 
     async def test_mysql_unknown_column_gets_hint(self) -> None:
         my = _make_mysql_backend()
-        my.execute = AsyncMock(
-            side_effect=RuntimeError("(1054, \"Unknown column 'foo' in 'field list'\")")
-        )
+        my.execute = AsyncMock(side_effect=RuntimeError("(1054, \"Unknown column 'foo' in 'field list'\")"))
         ctx = _make_ctx({"testmysql": my})
         result = await query_mysql("SELECT foo FROM users", ctx)
         # Driver's message is preserved
@@ -481,9 +493,7 @@ class TestSchemaErrorHint:
 
     async def test_postgres_column_does_not_exist_gets_hint(self) -> None:
         pg = _make_pg_backend()
-        pg.execute = AsyncMock(
-            side_effect=RuntimeError('column "foo" does not exist')
-        )
+        pg.execute = AsyncMock(side_effect=RuntimeError('column "foo" does not exist'))
         ctx = _make_ctx({"testpg": pg})
         result = await query_postgres("SELECT foo FROM users", ctx)
         assert "does not exist" in result
@@ -491,9 +501,7 @@ class TestSchemaErrorHint:
 
     async def test_clickhouse_unknown_identifier_gets_hint(self) -> None:
         ch = _make_ch_backend()
-        ch.execute = AsyncMock(
-            side_effect=RuntimeError("Code: 47. DB::Exception: Unknown identifier: foo")
-        )
+        ch.execute = AsyncMock(side_effect=RuntimeError("Code: 47. DB::Exception: Unknown identifier: foo"))
         ctx = _make_ctx({"testch": ch})
         result = await query_clickhouse("SELECT foo FROM events", ctx)
         assert "Unknown identifier" in result
@@ -513,9 +521,7 @@ class TestSchemaErrorHint:
         """User's reported scenario: EXPLAIN of a query with a bad column name.
         The hint should show up on the explain path too."""
         pg = _make_pg_backend()
-        pg.explain = AsyncMock(
-            side_effect=RuntimeError('column "typo" does not exist')
-        )
+        pg.explain = AsyncMock(side_effect=RuntimeError('column "typo" does not exist'))
         ctx = _make_ctx({"testpg": pg})
         result = await explain_query("SELECT typo FROM users", "testpg", ctx)
         assert "does not exist" in result
@@ -564,6 +570,7 @@ class TestQueryMysql:
 
     async def test_json_output(self) -> None:
         import json as _json
+
         ctx = _make_ctx({"testmysql": _make_mysql_backend()})
         result = await query_mysql("SELECT * FROM users", ctx, output_format="json")
         data = _json.loads(result)
@@ -740,12 +747,14 @@ class TestMysqlSharedTools:
 
     async def test_list_databases_shows_flavor(self) -> None:
         """list_databases should label mysql and mariadb connections distinctly."""
-        ctx = _make_ctx({
-            "pg": _make_pg_backend(),
-            "ch": _make_ch_backend(),
-            "my": _make_mysql_backend(name="my", db_type="mysql"),
-            "md": _make_mysql_backend(name="md", db_type="mariadb"),
-        })
+        ctx = _make_ctx(
+            {
+                "pg": _make_pg_backend(),
+                "ch": _make_ch_backend(),
+                "my": _make_mysql_backend(name="my", db_type="mysql"),
+                "md": _make_mysql_backend(name="md", db_type="mariadb"),
+            }
+        )
         result = await list_databases(ctx)
         assert "(mysql)" in result
         assert "(mariadb)" in result
@@ -755,10 +764,12 @@ class TestUsageGuideMysql:
     """usage_guide should mention MySQL and MariaDB tools."""
 
     async def test_guide_mentions_mysql_tools(self) -> None:
-        ctx = _make_ctx({
-            "my": _make_mysql_backend(name="my", db_type="mysql"),
-            "md": _make_mysql_backend(name="md", db_type="mariadb"),
-        })
+        ctx = _make_ctx(
+            {
+                "my": _make_mysql_backend(name="my", db_type="mysql"),
+                "md": _make_mysql_backend(name="md", db_type="mariadb"),
+            }
+        )
         result = await usage_guide(ctx)
         assert "query_mysql" in result
         assert "query_mariadb" in result
@@ -815,6 +826,7 @@ class TestQuerySqlite:
 
     async def test_json_output(self) -> None:
         import json as _json
+
         ctx = _make_ctx({"testsqlite": _make_sqlite_backend()})
         result = await query_sqlite("SELECT * FROM users", ctx, output_format="json")
         data = _json.loads(result)
@@ -836,9 +848,9 @@ class TestSqliteSharedTools:
         """SQLite's backend raises ValueError when schema is given. The server
         tool forwards that as a clear error message."""
         sq = _make_sqlite_backend()
-        sq.list_tables = AsyncMock(side_effect=ValueError(
-            "SQLite does not support the `schema` parameter on list_tables."
-        ))
+        sq.list_tables = AsyncMock(
+            side_effect=ValueError("SQLite does not support the `schema` parameter on list_tables.")
+        )
         ctx = _make_ctx({"testsqlite": sq})
         result = await list_tables("testsqlite", ctx, schema="main")
         assert "Error:" in result

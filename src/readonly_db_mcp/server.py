@@ -97,7 +97,11 @@ async def lifespan(server: FastMCP):
     total_count = pg_count + ch_count + my_count + md_count + sq_count
     logger.info(
         "Starting readonly-db-mcp with %d PostgreSQL, %d ClickHouse, %d MySQL, %d MariaDB, %d SQLite connections",
-        pg_count, ch_count, my_count, md_count, sq_count,
+        pg_count,
+        ch_count,
+        my_count,
+        md_count,
+        sq_count,
     )
 
     try:
@@ -273,11 +277,11 @@ def _safe_error_message(exc: Exception) -> str:
 # instead of having it guess from the bare driver text. This is UX only — the
 # hint is suffixed to the already-forwarded driver message, never replaces it.
 _SCHEMA_ERROR_MARKERS = (
-    "unknown column",       # MySQL/MariaDB: Unknown column 'foo' in 'field list'
-    "unknown identifier",   # ClickHouse: Unknown identifier 'foo'
-    "unknown table",        # MySQL/MariaDB: Unknown table 'foo'
-    "does not exist",       # PostgreSQL: column "foo" does not exist / relation "foo" does not exist
-    "no such column",       # SQLite-style (future-proofing; some drivers use it)
+    "unknown column",  # MySQL/MariaDB: Unknown column 'foo' in 'field list'
+    "unknown identifier",  # ClickHouse: Unknown identifier 'foo'
+    "unknown table",  # MySQL/MariaDB: Unknown table 'foo'
+    "does not exist",  # PostgreSQL: column "foo" does not exist / relation "foo" does not exist
+    "no such column",  # SQLite-style (future-proofing; some drivers use it)
     "no such table",
 )
 
@@ -301,9 +305,7 @@ def _schema_error_hint(err_msg: str) -> str:
 def _validate_output_format(fmt: str) -> str:
     """Validate the output_format param and return it, or raise ValueError."""
     if fmt not in ("table", "vertical", "json"):
-        raise ValueError(
-            f"Invalid output_format: {fmt!r}. Must be one of: 'table', 'vertical', 'json'."
-        )
+        raise ValueError(f"Invalid output_format: {fmt!r}. Must be one of: 'table', 'vertical', 'json'.")
     return fmt
 
 
@@ -879,10 +881,10 @@ async def usage_guide(ctx: Context) -> str:
     getting rejected and you want to know which dedicated tool covers the use case.
     """
     app: AppContext = ctx.request_context.lifespan_context
-    configured = "\n".join(
-        f"  - `{name}` ({b.db_type}) → {b.host}/{b.database}"
-        for name, b in app.backends.items()
-    ) or "  (none)"
+    configured = (
+        "\n".join(f"  - `{name}` ({b.db_type}) → {b.host}/{b.database}" for name, b in app.backends.items())
+        or "  (none)"
+    )
 
     return f"""# readonly-db-mcp — usage guide
 

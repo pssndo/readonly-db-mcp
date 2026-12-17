@@ -262,8 +262,10 @@ class TestMySQLBackendUnit:
     def test_mysql_timeout_prelude_uses_max_execution_time_in_ms(self) -> None:
         """MySQL's max_execution_time is in milliseconds (SELECT-only scope)."""
         config = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=30, max_result_rows=1000,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=30,
+            max_result_rows=1000,
         )
         backend = MySQLBackend(self._make_mysql_config(), config)
         prelude = backend._timeout_prelude_sql()
@@ -275,8 +277,10 @@ class TestMySQLBackendUnit:
     def test_mariadb_timeout_prelude_uses_max_statement_time_in_seconds(self) -> None:
         """MariaDB's max_statement_time is in seconds (applies to all statements)."""
         config = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=30, max_result_rows=1000,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=30,
+            max_result_rows=1000,
         )
         backend = MariaDBBackend(self._make_mariadb_config(), config)
         prelude = backend._timeout_prelude_sql()
@@ -287,8 +291,10 @@ class TestMySQLBackendUnit:
 
     def test_constructor_stores_config(self) -> None:
         config = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=60, max_result_rows=500,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=60,
+            max_result_rows=500,
         )
         backend = MySQLBackend(self._make_mysql_config(), config)
         assert backend._timeout == 60
@@ -376,8 +382,10 @@ class TestSqliteBackendUnit:
 
     def test_constructor_stores_config(self) -> None:
         app_cfg = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=45, max_result_rows=250,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=45,
+            max_result_rows=250,
         )
         backend = SqliteBackend(self._make_config(path="/data/app.db"), app_cfg)
         assert backend._timeout == 45
@@ -400,6 +408,7 @@ class TestSqliteBackendUnit:
         separate path from query string). Reject at open time with a clear
         error rather than passing through to an unexpected URI interpretation."""
         import asyncio
+
         backend = SqliteBackend(self._make_config(path="/tmp/weird?name.db"))
         with pytest.raises(ValueError, match="conflicts with URI syntax"):
             asyncio.run(backend.connect())
@@ -419,6 +428,7 @@ class TestSqliteBackendRoundTrip:
     async def _fresh_db(self, tmp_path) -> SqliteBackend:
         """Create a temp SQLite DB, populate it, and return a connected backend."""
         import sqlite3
+
         db_path = tmp_path / "test.db"
         # Populate with a normal (writable) connection, then open the
         # backend separately in read-only mode.
@@ -443,6 +453,7 @@ class TestSqliteBackendRoundTrip:
             # Bypass the validator by calling backend.execute directly with
             # raw SQL. SQLite itself must still refuse the write.
             import sqlite3
+
             with pytest.raises(sqlite3.OperationalError, match="readonly|read-only"):
                 await backend.execute("INSERT INTO users (name) VALUES ('Charlie')")
         finally:
@@ -461,6 +472,7 @@ class TestSqliteBackendRoundTrip:
         try:
             other_path = tmp_path / "other.db"
             import sqlite3
+
             sqlite3.connect(str(other_path)).close()
             # This succeeds — SQLite attaches the other file read-only.
             # The test is here to catch regressions in our understanding of
@@ -524,9 +536,7 @@ class TestSqliteBackendRoundTrip:
         zero-row results, so empty queries still carry the schema."""
         backend = await self._fresh_db(tmp_path)
         try:
-            cols, rows, total = await backend.execute(
-                "SELECT id, name FROM users WHERE id = -999"
-            )
+            cols, rows, total = await backend.execute("SELECT id, name FROM users WHERE id = -999")
             assert cols == ["id", "name"]
             assert rows == []
             assert total == 0
@@ -550,6 +560,7 @@ class TestSqliteBackendRoundTrip:
         backend = await self._fresh_db(tmp_path)
         try:
             import sqlite3
+
             # load_extension raises with a clear message when disabled.
             # We call it via the raw connection to test the backend's
             # connect-time hardening, not via execute (which would also be
@@ -582,13 +593,12 @@ class TestSqliteBackendRoundTrip:
         class _RestrictedConn:
             """Proxy that raises NotSupportedError from enable_load_extension
             but delegates everything else to a real sqlite3.Connection."""
+
             def __init__(self, *args, **kwargs):
                 self._real = real_connect(*args, **kwargs)
 
             def enable_load_extension(self, enabled: bool) -> None:
-                raise sqlite3.NotSupportedError(
-                    "SQLite was compiled without SQLITE_ENABLE_LOAD_EXTENSION"
-                )
+                raise sqlite3.NotSupportedError("SQLite was compiled without SQLITE_ENABLE_LOAD_EXTENSION")
 
             def __getattr__(self, name):
                 return getattr(self._real, name)
@@ -631,8 +641,10 @@ class TestSqliteBackendRoundTrip:
 
         # Configure a 1-second execution timeout
         cfg = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=1, max_result_rows=1000,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=1,
+            max_result_rows=1000,
         )
         backend = SqliteBackend(SqliteConnection(name="t", path=str(db_path)), cfg)
         await backend.connect()
@@ -679,11 +691,14 @@ class TestSqliteBackendRoundTrip:
         the query to finish and then close cleanly."""
         # Use a timeout long enough that the query would complete normally.
         cfg = Config(
-            postgres_connections=[], clickhouse_connections=[],
-            query_timeout_seconds=30, max_result_rows=1000,
+            postgres_connections=[],
+            clickhouse_connections=[],
+            query_timeout_seconds=30,
+            max_result_rows=1000,
         )
 
         import sqlite3
+
         db_path = tmp_path / "t.db"
         # Populate with enough rows that the query takes perceptible time.
         conn = sqlite3.connect(str(db_path))
@@ -699,9 +714,7 @@ class TestSqliteBackendRoundTrip:
         await backend.connect()
 
         # Launch a self-join query that will take a measurable moment.
-        query_task = asyncio.create_task(
-            backend.execute("SELECT count(*) FROM t a, t b WHERE a.i <= b.i")
-        )
+        query_task = asyncio.create_task(backend.execute("SELECT count(*) FROM t a, t b WHERE a.i <= b.i"))
         # Let the query actually start (grab the lock).
         await asyncio.sleep(0.1)
 

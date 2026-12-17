@@ -171,8 +171,7 @@ def _parse_bool(raw: str | None, *, key: str, default: bool = False) -> bool:
     if normalized in _FALSY:
         return False
     raise ValueError(
-        f"Invalid boolean value for {key}={raw!r}. "
-        f"Expected one of: true/false, 1/0, yes/no, on/off (case-insensitive)."
+        f"Invalid boolean value for {key}={raw!r}. Expected one of: true/false, 1/0, yes/no, on/off (case-insensitive)."
     )
 
 
@@ -318,13 +317,7 @@ def load_config() -> Config:
 
     # ── Scan for SQLite connections ──────────────────────────────────────
     # SQLite needs only NAME + PATH (no host/port/user/password — it's a file).
-    sqlite_ids = sorted(
-        {
-            int(m.group(1))
-            for k in os.environ
-            if (m := re.match(r"^SQLITE_(\d+)_(NAME|PATH)$", k))
-        }
-    )
+    sqlite_ids = sorted({int(m.group(1)) for k in os.environ if (m := re.match(r"^SQLITE_(\d+)_(NAME|PATH)$", k))})
     sqlite_conns: list[SqliteConnection] = []
     for i in sqlite_ids:
         context = f"SQLITE_{i}"
