@@ -18,6 +18,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 EXPECTED_TOOLS = {
@@ -88,27 +90,48 @@ def main() -> int:
             {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         ]
         # Run from the temp dir so the source tree is never importable and no .env is picked up.
-        proc = subprocess.run(
+        proc = subprocess.Popen(  # noqa: S603
             [str(bindir / "readonly-db-mcp")],
-            input="".join(json.dumps(m) + "\n" for m in msgs),
-            capture_output=True,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             env=env,
             cwd=tmp,
-            timeout=TIMEOUT,
-            check=False,
         )
-        # stdin closes after the messages, so the server exits once it has answered.
-        responses = {}
-        for line in proc.stdout.splitlines():
-            try:
-                obj = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(obj, dict) and "id" in obj:
-                responses[obj["id"]] = obj
+        responses: dict[int, dict] = {}
+
+        def read_stdout() -> None:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                try:
+                    obj = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(obj, dict) and "id" in obj:
+                    responses[obj["id"]] = obj
+
+        reader = threading.Thread(target=read_stdout, daemon=True)
+        reader.start()
+        assert proc.stdin is not None
+        for m in msgs:
+            proc.stdin.write(json.dumps(m) + "\n")
+            proc.stdin.flush()
+        # Keep stdin open until the replies arrive: closing it makes the server shut down immediately.
+        deadline = time.monotonic() + TIMEOUT
+        while 2 not in responses and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.1)
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        reader.join(timeout=5)
+        assert proc.stderr is not None
+        stderr = proc.stderr.read()
         if 1 not in responses or 2 not in responses:
-            print(f"FAIL: missing responses. exit={proc.returncode}\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
+            print(f"FAIL: missing responses. exit={proc.returncode}\nresponses: {responses}\nstderr:\n{stderr}")
             return 1
         tools = {t["name"] for t in responses[2].get("result", {}).get("tools", [])}
         if tools != EXPECTED_TOOLS:
