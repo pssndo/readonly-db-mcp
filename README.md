@@ -186,13 +186,34 @@ If a `.env` file exists in the working directory, it is loaded automatically. En
 pip install readonly-db-mcp
 ```
 
-Add to `.claude/mcp.json` in your project:
+Add to `.mcp.json` in your project root (project-scoped config):
 
 ```json
 {
   "mcpServers": {
     "readonly-db": {
       "command": "readonly-db-mcp",
+      "env": {
+        "PG_1_NAME": "my_postgres",
+        "PG_1_HOST": "localhost",
+        "PG_1_PORT": "5432",
+        "PG_1_DATABASE": "mydb",
+        "PG_1_USER": "ai_reader",
+        "PG_1_PASSWORD": "secret"
+      }
+    }
+  }
+}
+```
+
+Or, without installing anything permanently, run it through [uv](https://docs.astral.sh/uv/):
+
+```json
+{
+  "mcpServers": {
+    "readonly-db": {
+      "command": "uvx",
+      "args": ["readonly-db-mcp"],
       "env": {
         "PG_1_NAME": "my_postgres",
         "PG_1_HOST": "localhost",
@@ -304,6 +325,14 @@ The server does not currently limit how many queries an AI agent can run or esti
 ### Stored procedures can bypass SQL validation
 
 See [Important: Layer 3 is not optional](#important-layer-3-is-not-optional) above.
+
+## Releasing
+
+1. Bump `__version__` in `src/readonly_db_mcp/__init__.py` (the single source of truth for the version).
+2. Open a PR and merge it to `main` once CI is green.
+3. Publish a GitHub release tagged `vX.Y.Z` (matching the version). The `publish.yml` workflow builds, tests and uploads to PyPI via Trusted Publishing.
+
+A manual run of the workflow (`workflow_dispatch`) publishes to TestPyPI only.
 
 ## License
 
